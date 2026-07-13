@@ -1,0 +1,6 @@
+{
+  "name": "BC.Game Coco AI",
+  "description": "Premium AI-driven prediction, trend analysis, and interactive probability tool featuring BC.Game mascot Coco for Crash, Dice, Mines, and Plinko.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
