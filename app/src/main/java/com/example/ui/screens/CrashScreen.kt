@@ -1,5 +1,6 @@
 package com.example.ui.screens
-\nimport com.example.data.analytics.CrashAnalytics\n
+
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
