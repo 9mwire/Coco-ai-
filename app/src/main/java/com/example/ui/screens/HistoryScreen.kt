@@ -27,7 +27,6 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.ThumbDown
 import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.TrashCan
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -312,7 +311,7 @@ fun PredictionLogItem(
                         .testTag("btn_delete_log_${log.id}")
                 ) {
                     Icon(
-                        imageVector = Icons.Default.TrashCan,
+                        imageVector = Icons.Default.Delete,
                         contentDescription = "Delete",
                         tint = TextMuted,
                         modifier = Modifier.size(16.dp)
