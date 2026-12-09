@@ -2,6 +2,11 @@ name: Build Coco AI Android APK
 
 on:
   workflow_dispatch:
+    inputs:
+      coco_api_base_url:
+        description: "Public HTTPS Coco backend URL (optional, trailing slash required)"
+        required: false
+        type: string
   pull_request:
     branches:
       - main
@@ -10,6 +15,7 @@ on:
       - main
       - build/android-apk-ci
       - fix/ci-java21-sdk36
+      - feature/coco-crash-only-secure-gemini
 
 permissions:
   contents: read
@@ -38,7 +44,14 @@ jobs:
           gradle-version: '9.3.1'
 
       - name: Run unit tests and build debug APK
-        run: gradle testDebugUnitTest assembleDebug --stacktrace
+        env:
+          COCO_API_BASE_URL: ${{ inputs.coco_api_base_url }}
+        run: |
+          if [ -n "$COCO_API_BASE_URL" ]; then
+            gradle testDebugUnitTest assembleDebug --stacktrace -PCOCO_API_BASE_URL="$COCO_API_BASE_URL"
+          else
+            gradle testDebugUnitTest assembleDebug --stacktrace
+          fi
 
       - name: Upload installable debug APK
         uses: actions/upload-artifact@v4
