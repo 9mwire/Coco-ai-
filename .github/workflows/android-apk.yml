@@ -9,6 +9,7 @@ on:
     branches:
       - main
       - build/android-apk-ci
+      - fix/ci-java21-sdk36
 
 permissions:
   contents: read
