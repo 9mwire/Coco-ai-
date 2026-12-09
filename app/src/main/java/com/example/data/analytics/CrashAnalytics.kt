@@ -51,7 +51,7 @@ object CrashAnalytics {
 
         return CrashAnalyticsSummary(
             count = count,
-            median = percentile(sorted, 0.50),
+            median = median(sorted),
             percentile90 = percentile(sorted, 0.90),
             variance = variance,
             standardDeviation = sqrt(variance),
@@ -61,6 +61,15 @@ object CrashAnalytics {
             trailingAverage10 = trailing.average(),
             trailingBelow2xStreak = streak
         )
+    }
+
+    private fun median(sorted: List<Double>): Double {
+        val middle = sorted.size / 2
+        return if (sorted.size % 2 == 0) {
+            (sorted[middle - 1] + sorted[middle]) / 2.0
+        } else {
+            sorted[middle]
+        }
     }
 
     /** Nearest-rank percentile (1-based rank, clamped to the sample). */
