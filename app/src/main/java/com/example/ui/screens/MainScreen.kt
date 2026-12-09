@@ -6,10 +6,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Casino
-import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MultilineChart
 import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -24,51 +21,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.testTag
 import com.example.ui.theme.CocoGreen
 import com.example.ui.theme.DeepSwampBg
-import com.example.ui.theme.GoldAccent
 import com.example.ui.theme.SwampCard
-import com.example.ui.theme.TextLight
 import com.example.ui.theme.TextMuted
 
 @Composable
-fun MainScreen(
-    viewModel: com.example.ui.viewmodel.CocoViewModel,
-    modifier: Modifier = Modifier
-) {
+fun MainScreen(viewModel: com.example.ui.viewmodel.CocoViewModel, modifier: Modifier = Modifier) {
     var currentScreen by remember { mutableStateOf("Dashboard") }
-
     Scaffold(
-        modifier = modifier
-            .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+        modifier = modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         containerColor = DeepSwampBg,
         bottomBar = {
-            // Display Bottom Bar only for main screens
-            if (currentScreen in listOf("Dashboard", "Crash", "Dice", "Mines", "Plinko")) {
-                NavigationBar(
-                    containerColor = SwampCard,
-                    tonalElevation = 8.dp
-                ) {
-                    val items = listOf(
+            if (currentScreen == "Dashboard" || currentScreen == "Crash") {
+                NavigationBar(containerColor = SwampCard, tonalElevation = 8.dp) {
+                    listOf(
                         Triple("Dashboard", "Home", Icons.Default.Home),
-                        Triple("Crash", "Crash", Icons.Default.TrendingUp),
-                        Triple("Dice", "Dice", Icons.Default.Casino),
-                        Triple("Mines", "Mines", Icons.Default.GridOn),
-                        Triple("Plinko", "Plinko", Icons.Default.MultilineChart)
-                    )
-
-                    items.forEach { (route, label, icon) ->
-                        val selected = currentScreen == route
+                        Triple("Crash", "Crash", Icons.Default.TrendingUp)
+                    ).forEach { (route, label, icon) ->
                         NavigationBarItem(
-                            selected = selected,
+                            selected = currentScreen == route,
                             onClick = { currentScreen = route },
                             icon = { Icon(imageVector = icon, contentDescription = label) },
-                            label = { Text(text = label) },
-                            modifier = Modifier.testTag("nav_item_${route.lowercase()}"),
+                            label = { Text(label) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = DeepSwampBg,
                                 selectedTextColor = CocoGreen,
@@ -82,19 +57,10 @@ fun MainScreen(
             }
         }
     ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when (currentScreen) {
-                "Dashboard" -> DashboardScreen(
-                    onNavigateToGame = { screen -> currentScreen = screen }
-                )
+                "Dashboard" -> DashboardScreen(onNavigateToGame = { currentScreen = it })
                 "Crash" -> CrashScreen(viewModel = viewModel)
-                "Dice" -> DiceScreen(viewModel = viewModel)
-                "Mines" -> MinesScreen(viewModel = viewModel)
-                "Plinko" -> PlinkoScreen(viewModel = viewModel)
                 "Chat" -> ChatScreen(viewModel = viewModel)
                 "History" -> HistoryScreen(viewModel = viewModel)
             }
