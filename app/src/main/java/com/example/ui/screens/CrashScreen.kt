@@ -1,5 +1,5 @@
 package com.example.ui.screens
-
+\nimport com.example.data.analytics.CrashAnalytics\n
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -267,6 +267,9 @@ fun CrashScreen(
         }
 
         Spacer(modifier = Modifier.height(20.dp))
+
+        // Additional descriptive analytics (local calculations only).
+        AdvancedCrashAnalyticsCard(input = viewModel.crashInputText)
 
         // AI prediction report panel
         if (viewModel.crashAiPrediction.isNotEmpty()) {
