@@ -1,5 +1,6 @@
 package com.example.data.api
 
+import com.example.BuildConfig
 import com.example.data.model.GenerateContentRequest
 import com.example.data.model.GenerateContentResponse
 import com.squareup.moshi.Moshi
