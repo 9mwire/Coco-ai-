@@ -32,7 +32,7 @@ class CrashAnalyticsTest {
         val result = CrashAnalytics.analyze(listOf(3.0, 1.5, 1.2, 1.8))
         requireNotNull(result)
 
-        assertEquals(1.5, result.trailingAverage10, 0.0001)
+        assertEquals(1.875, result.trailingAverage10, 0.0001)
         assertEquals(3, result.trailingBelow2xStreak)
     }
 
