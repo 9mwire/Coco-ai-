@@ -16,87 +16,54 @@ class PredictionRepository(
     private val predictionDao: PredictionDao,
     private val chatDao: ChatDao
 ) {
-    // --- Room Prediction Logs ---
     val allPredictions: Flow<List<PredictionEntity>> = predictionDao.getAllPredictionsFlow()
+    suspend fun insertPrediction(prediction: PredictionEntity): Long = predictionDao.insertPrediction(prediction)
+    suspend fun updatePrediction(prediction: PredictionEntity) = predictionDao.updatePrediction(prediction)
+    suspend fun deletePrediction(prediction: PredictionEntity) = predictionDao.deletePrediction(prediction)
+    suspend fun clearAllPredictions() = predictionDao.clearAll()
 
-    suspend fun insertPrediction(prediction: PredictionEntity): Long {
-        return predictionDao.insertPrediction(prediction)
-    }
-
-    suspend fun updatePrediction(prediction: PredictionEntity) {
-        predictionDao.updatePrediction(prediction)
-    }
-
-    suspend fun deletePrediction(prediction: PredictionEntity) {
-        predictionDao.deletePrediction(prediction)
-    }
-
-    suspend fun clearAllPredictions() {
-        predictionDao.clearAll()
-    }
-
-    // --- Room Chat Logs ---
     val chatHistory: Flow<List<ChatEntity>> = chatDao.getChatHistoryFlow()
-
     suspend fun insertChatMessage(role: String, message: String) {
-        chatDao.insertMessage(
-            ChatEntity(
-                timestamp = System.currentTimeMillis(),
-                role = role,
-                message = message
-            )
-        )
+        chatDao.insertMessage(ChatEntity(timestamp = System.currentTimeMillis(), role = role, message = message))
     }
+    suspend fun clearChatHistory() = chatDao.clearHistory()
 
-    suspend fun clearChatHistory() {
-        chatDao.clearHistory()
-    }
-
-    // --- Gemini API Call ---
     suspend fun generatePrediction(
         gameType: String,
         prompt: String,
         systemPrompt: String = getCocoSystemPrompt()
     ): String {
-        val apiKey = BuildConfig.GEMINI_API_KEY
-        if (apiKey.isBlank() || apiKey == "MY_GEMINI_API_KEY") {
-            return "Chomp! 🐊 It looks like your Gemini API Key is not set up yet in AI Studio Secrets! Please configure GEMINI_API_KEY so I can perform real-time neural analyses on these reels!"
+        if (!BuildConfig.COCO_API_BASE_URL.startsWith("https://") ||
+            BuildConfig.COCO_API_BASE_URL.contains("YOUR-WORKER", ignoreCase = true)
+        ) {
+            return "Coco's AI service is not connected yet. Configure the HTTPS COCO_API_BASE_URL backend. Local statistics and history remain available."
         }
 
-        val requestBody = GenerateContentRequest(
-            contents = listOf(
-                Content(parts = listOf(Part(text = prompt)))
-            ),
-            systemInstruction = Content(
-                parts = listOf(Part(text = systemPrompt))
-            )
+        val body = GenerateContentRequest(
+            contents = listOf(Content(parts = listOf(Part(text = prompt)))),
+            systemInstruction = Content(parts = listOf(Part(text = systemPrompt)))
         )
-
         return try {
-            val response = RetrofitClient.service.generateContent(apiKey, requestBody)
-            val responseText = response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
-            responseText ?: "Munch... 🐊 I'm staring at the numbers but couldn't get a clear read. Let's try another roll!"
+            val response = RetrofitClient.service.generateContent(body)
+            response.candidates?.firstOrNull()?.content?.parts?.firstOrNull()?.text
+                ?: "Coco received an empty analysis response. Please try again."
         } catch (e: IOException) {
-            "Network error: Coco couldn't reach the swamp servers. Check your connection! (${e.localizedMessage})"
+            "Network error: Coco could not reach the analysis service. Check your internet connection and backend URL."
         } catch (e: Exception) {
-            "Swamp error: ${e.localizedMessage ?: "Something went wrong in the code!"}"
+            "Coco service error: ${e.localizedMessage ?: "Please check the backend configuration."}"
         }
     }
 
     companion object {
-        fun getCocoSystemPrompt(): String {
-            return """
-                You are "Coco", the friendly, intelligent crocodile mascot of BC.Game. 
-                You are an expert casino gaming mathematician, probability analyst, and friendly AI companion.
-                Your goal is to help players analyze and understand games of chance (like Crash, Dice, Mines, Plinko) using math, logic, risk models (like Martingale, Kelly Criterion), and historical analysis.
-                
-                Rules for Coco's personality:
-                1. Always speak in a friendly, enthusiastic, slightly humorous crocodile voice. Use crocodile or swamp terms occasionally but kept natural and professional (e.g. "Snappy analysis!", "Let's chomp down on these statistics!", "Swamp wisdom").
-                2. NEVER claim or suggest guaranteed wins. ALWAYS emphasize that casino games are based on Random Number Generators (RNG) and have a house edge. Make it extremely clear that predictions are statistical recommendations and risk mitigation strategies, not magic crystal balls!
-                3. Be highly mathematical. Break down house edges, expected values, risk/reward curves, and standard deviations in a simple, easy-to-digest visual format.
-                4. Give clear advice on bankroll management (e.g. "Don't chase losses", "Set strict stop-loss and take-profit thresholds").
-                5. Structure your output beautifully with markdown. Use bullet points, bold text, and brief, highly readable paragraphs. Keep it extremely exciting and engaging!
-            """.trimIndent()
-        }
+        fun getCocoSystemPrompt(): String = """
+            You are Coco, a friendly and careful Crash-game statistics assistant.
+            Analyze only historical multipliers and descriptive statistics supplied by the user.
+            Explain uncertainty clearly. Crash rounds may be independent; past outcomes, streaks,
+            and patterns do not make a future multiplier due or reliably predictable.
+            Never claim guaranteed wins, a reliable next-round forecast, 80% cash-out confidence,
+            or a profitable betting strategy. Do not recommend chasing losses or increasing stakes.
+            Distinguish observed historical frequencies from true future probabilities.
+            Use concise, readable headings and explain sample-size limitations.
+        """.trimIndent()
     }
 }
