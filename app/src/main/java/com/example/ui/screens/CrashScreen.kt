@@ -34,7 +34,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import android.content.Context
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +64,12 @@ fun CrashScreen(
 ) {
     val scrollState = rememberScrollState()
     val stats = viewModel.crashStats
+    val context = LocalContext.current
+    val savedRounds by viewModel.savedCrashRounds.collectAsState()
+    val savedRoundCount by viewModel.savedCrashRoundCount.collectAsState()
+    val savedSummary = androidx.compose.runtime.remember(savedRounds) {
+        com.example.data.analytics.CrashAnalytics.analyze(savedRounds.map { it.multiplier })
+    }
 
     Column(
         modifier = modifier
@@ -271,6 +281,61 @@ fun CrashScreen(
 
         // Additional descriptive analytics (local calculations only).
         AdvancedCrashAnalyticsCard(input = viewModel.crashInputText)
+
+        // Persistent Crash history statistics and CSV export.
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            colors = CardDefaults.cardColors(containerColor = SwampCard),
+            modifier = Modifier.fillMaxWidth()
+                .border(1.dp, Color(0xFF1E2D32), RoundedCornerShape(12.dp))
+        ) {
+            Column(modifier = Modifier.padding(16.dp)) {
+                Text(
+                    text = "SAVED CRASH HISTORY",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = GoldAccent
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = "$savedRoundCount verified-source rounds stored locally (maximum 10,000).",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextMuted
+                )
+                savedSummary?.let { summary ->
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        StatItem("Median", String.format("%.2fx", summary.median), Modifier.weight(1f))
+                        StatItem("90th percentile", String.format("%.2fx", summary.percentile90), Modifier.weight(1f))
+                        StatItem("Std. deviation", String.format("%.2f", summary.standardDeviation), Modifier.weight(1f))
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        StatItem("At least 2x", String.format("%.1f%%", summary.rateAtLeast2x), Modifier.weight(1f))
+                        StatItem("At least 5x", String.format("%.1f%%", summary.rateAtLeast5x), Modifier.weight(1f))
+                        StatItem("At least 10x", String.format("%.1f%%", summary.rateAtLeast10x), Modifier.weight(1f))
+                    }
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Button(
+                    onClick = { viewModel.exportCrashRounds(context) },
+                    enabled = savedRounds.isNotEmpty(),
+                    colors = ButtonDefaults.buttonColors(containerColor = CocoGreen),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(imageVector = Icons.Default.Save, contentDescription = null, tint = DeepSwampBg)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Export $savedRoundCount Rounds as CSV", color = DeepSwampBg, fontWeight = FontWeight.Bold)
+                }
+                Text(
+                    text = "Statistics describe recorded history only; they do not predict the next round.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextMuted
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(20.dp))
 
         // AI prediction report panel
         if (viewModel.crashAiPrediction.isNotEmpty()) {
