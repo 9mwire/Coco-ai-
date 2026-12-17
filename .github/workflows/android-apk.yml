@@ -1,10 +1,10 @@
-name: Build Coco AI Android APK
+name: Build Coco AI Android APK and AAB
 
 on:
   workflow_dispatch:
     inputs:
       coco_api_base_url:
-        description: "Public HTTPS Coco backend URL (optional, trailing slash required)"
+        description: "Public HTTPS Coco backend URL (optional)"
         required: false
         type: string
   pull_request:
@@ -16,6 +16,7 @@ on:
       - build/android-apk-ci
       - fix/ci-java21-sdk36
       - feature/coco-crash-only-secure-gemini
+      - feature/official-crash-round-storage
 
 permissions:
   contents: read
@@ -43,7 +44,7 @@ jobs:
         with:
           gradle-version: '9.3.1'
 
-      - name: Run unit tests and build debug APK
+      - name: Run unit tests and build installable debug APK
         env:
           COCO_API_BASE_URL: ${{ inputs.coco_api_base_url }}
         run: |
@@ -60,3 +61,67 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
           retention-days: 14
+
+      # Release signing is optional until the owner configures GitHub Actions secrets.
+      # Never store keystore files or passwords in the repository.
+      - name: Prepare private release keystore
+        id: release_signing
+        if: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.COCO_STORE_PASSWORD != '' && secrets.COCO_KEY_PASSWORD != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KEYSTORE_PATH="$RUNNER_TEMP/coco-upload-key.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
+          chmod 600 "$KEYSTORE_PATH"
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "${{ secrets.COCO_STORE_PASSWORD }}" >/dev/null
+          echo "keystore_path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
+
+      - name: Build signed release APK and AAB
+        if: ${{ steps.release_signing.outcome == 'success' }}
+        env:
+          KEYSTORE_PATH: ${{ steps.release_signing.outputs.keystore_path }}
+          STORE_PASSWORD: ${{ secrets.COCO_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.COCO_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.COCO_KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          if [ -z "$KEY_ALIAS" ]; then
+            echo "::error::COCO_KEY_ALIAS secret is required when release signing is enabled."
+            exit 1
+          fi
+          gradle bundleRelease assembleRelease --stacktrace
+
+      - name: Verify signed release outputs
+        if: ${{ steps.release_signing.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          APK="app/build/outputs/apk/release/app-release-unsigned.apk"
+          if [ -f "$APK" ]; then
+            echo "::error::Release APK is unsigned; check the signing configuration."
+            exit 1
+          fi
+          AAB="app/build/outputs/bundle/release/app-release.aab"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$AAB"
+          test -s "$RELEASE_APK"
+          jarsigner -verify "$AAB" >/dev/null
+          apksigner verify "$RELEASE_APK"
+          echo "Signed APK and AAB verified."
+
+      - name: Upload signed release APK and AAB
+        if: ${{ steps.release_signing.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: coco-ai-signed-release-apk-and-aab
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Explain release signing setup
+        if: ${{ steps.release_signing.outcome != 'success' }}
+        run: |
+          echo "Debug APK built. Signed release APK/AAB skipped because required GitHub Actions secrets are not configured."
+          echo "Configure COCO_UPLOAD_KEYSTORE_BASE64, COCO_STORE_PASSWORD, COCO_KEY_PASSWORD, and COCO_KEY_ALIAS in repository Actions secrets."
