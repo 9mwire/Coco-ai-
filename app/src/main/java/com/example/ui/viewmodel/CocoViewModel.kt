@@ -1,6 +1,9 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.content.Context
+import com.example.data.repository.CrashRoundRepository
+import com.example.data.repository.CrashRoundsCsvExporter
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -21,6 +24,16 @@ import kotlin.math.pow
 class CocoViewModel(application: Application) : AndroidViewModel(application) {
     private val db = CocoDatabase.getDatabase(application)
     private val repository = PredictionRepository(db.predictionDao(), db.chatDao())
+    private val crashRoundRepository = CrashRoundRepository(db.crashRoundDao())
+
+    val savedCrashRounds = crashRoundRepository.latestRounds(10_000)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val savedCrashRoundCount = crashRoundRepository.roundCount
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    fun exportCrashRounds(context: Context) {
+        CrashRoundsCsvExporter.exportAndShare(context, savedCrashRounds.value)
+    }
 
     val savedPredictions: StateFlow<List<PredictionEntity>> = repository.allPredictions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
