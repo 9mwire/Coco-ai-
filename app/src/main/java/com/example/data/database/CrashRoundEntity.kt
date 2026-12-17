@@ -38,4 +38,8 @@ interface CrashRoundDao {
 
     @Query("SELECT COUNT(*) FROM crash_rounds")
     suspend fun count(): Int
+
+    /** Keep only the newest rounds so local storage stays bounded. */
+    @Query("DELETE FROM crash_rounds WHERE roundId NOT IN (SELECT roundId FROM crash_rounds ORDER BY timestamp DESC, roundId DESC LIMIT :keep)")
+    suspend fun pruneToLatest(keep: Int = 10_000): Int
 }
