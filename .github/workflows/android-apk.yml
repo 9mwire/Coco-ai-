@@ -64,9 +64,23 @@ jobs:
 
       # Release signing is optional until the owner configures GitHub Actions secrets.
       # Never store keystore files or passwords in the repository.
+      - name: Check whether release signing secrets are configured
+        id: signing_secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.COCO_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.COCO_KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.COCO_KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ] && [ -n "$KEY_ALIAS" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Prepare private release keystore
         id: release_signing
-        if: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.COCO_STORE_PASSWORD != '' && secrets.COCO_KEY_PASSWORD != '' && secrets.COCO_KEY_ALIAS != '' }}
+        if: ${{ steps.signing_secrets.outputs.enabled == 'true' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.COCO_STORE_PASSWORD }}
