@@ -66,15 +66,16 @@ jobs:
       # Never store keystore files or passwords in the repository.
       - name: Prepare private release keystore
         id: release_signing
-        if: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.COCO_STORE_PASSWORD != '' && secrets.COCO_KEY_PASSWORD != '' }}
+        if: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 != '' && secrets.COCO_STORE_PASSWORD != '' && secrets.COCO_KEY_PASSWORD != '' && secrets.COCO_KEY_ALIAS != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.COCO_UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.COCO_STORE_PASSWORD }}
         run: |
           set -euo pipefail
           KEYSTORE_PATH="$RUNNER_TEMP/coco-upload-key.jks"
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE_PATH"
           chmod 600 "$KEYSTORE_PATH"
-          keytool -list -keystore "$KEYSTORE_PATH" -storepass "${{ secrets.COCO_STORE_PASSWORD }}" >/dev/null
+          keytool -list -keystore "$KEYSTORE_PATH" -storepass "$STORE_PASSWORD" >/dev/null
           echo "keystore_path=$KEYSTORE_PATH" >> "$GITHUB_OUTPUT"
 
       - name: Build signed release APK and AAB
