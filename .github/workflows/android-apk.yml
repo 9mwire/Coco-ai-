@@ -46,7 +46,7 @@ jobs:
 
       - name: Run unit tests and build installable debug APK
         env:
-          COCO_API_BASE_URL: ${{ inputs.coco_api_base_url }}
+          COCO_API_BASE_URL: ${{ inputs.coco_api_base_url || vars.COCO_API_BASE_URL }}
         run: |
           if [ -n "$COCO_API_BASE_URL" ]; then
             gradle testDebugUnitTest assembleDebug --stacktrace -PCOCO_API_BASE_URL="$COCO_API_BASE_URL"
