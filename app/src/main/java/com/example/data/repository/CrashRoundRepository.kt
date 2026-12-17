@@ -17,8 +17,9 @@ class CrashRoundRepository(private val dao: CrashRoundDao) {
         val invalid = validate(round)
         if (invalid != null) return SaveRoundResult.Rejected(invalid)
         val id = dao.insertRound(round)
-        return if (id == -1L) SaveRoundResult.Duplicate(round.roundId)
-        else SaveRoundResult.Saved(round.roundId)
+        if (id == -1L) return SaveRoundResult.Duplicate(round.roundId)
+        dao.pruneToLatest(10_000)
+        return SaveRoundResult.Saved(round.roundId)
     }
 
     suspend fun saveVerifiedBatch(rounds: List<CrashRoundEntity>): BatchSaveResult {
@@ -27,6 +28,7 @@ class CrashRoundRepository(private val dao: CrashRoundDao) {
         if (valid.isEmpty()) return BatchSaveResult(0, 0, rejected)
         val ids = dao.insertRounds(valid)
         val saved = ids.count { it != -1L }
+        if (saved > 0) dao.pruneToLatest(10_000)
         return BatchSaveResult(saved, ids.size - saved, rejected)
     }
 
