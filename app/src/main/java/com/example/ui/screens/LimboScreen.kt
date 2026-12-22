@@ -11,7 +11,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.Button
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.example.data.database.CocoDatabase
@@ -43,10 +42,12 @@ fun LimboScreen(modifier: Modifier = Modifier) {
     var input by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("2") }
     val values = remember(input) { LimboAnalytics.parseMultipliers(input) }
-    val summary = remember(values) { LimboAnalytics.analyze(values) }
+    val savedValues = remember(savedResults) { savedResults.mapNotNull { it.multiplier.toDoubleOrNull() } }
+    val analysisValues = remember(savedValues, values) { savedValues + values }
+    val summary = remember(analysisValues) { LimboAnalytics.analyze(analysisValues) }
     val targetValue = target.toDoubleOrNull()
     val theoretical = targetValue?.let { LimboAnalytics.theoreticalHitProbability(it) }
-    val empirical = targetValue?.let { LimboAnalytics.empiricalHitRate(values, it) }
+    val empirical = targetValue?.let { LimboAnalytics.empiricalHitRate(analysisValues, it) }
 
     Column(
         modifier = modifier.fillMaxSize().background(DeepSwampBg)
@@ -74,7 +75,7 @@ fun LimboScreen(modifier: Modifier = Modifier) {
                 Button(onClick = {
                     scope.launch {
                         val imported = repository.importMultipliers(values)
-                        importMessage = "Saved $imported new results. Duplicates were skipped."
+                        importMessage = "Saved $imported results to local history."
                         input = ""
                     }
                 }, enabled = values.isNotEmpty()) { Text("Save to Limbo history") }
