@@ -24,7 +24,7 @@ Published calculation:
 3. Divide by `0x10000000000000` (2^52) to obtain X in [0,1).
 4. Calculate raw multiplier `98 / (1 - X)`.
 5. Clamp values below 100 to 100 (the published page expresses multiplier in hundredths).
-6. Round to the nearest integer and divide by 100 for the displayed multiplier.
+6. Round down to the integer hundredths value and divide by 100 for the displayed multiplier, as shown by BC.GAME's published example.
 
 For theoretical target probabilities, the 1.00x floor is guaranteed: P(result >= 1.00x) = 1. For target t > 1.00x, the continuous model is approximately 0.98/t; displayed two-decimal rounding can affect exact boundary cases.
 
