@@ -17,6 +17,9 @@ interface LimboResultDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insert(result: LimboResultEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertAll(results: List<LimboResultEntity>): List<Long>
+
     @Query("SELECT COUNT(*) FROM limbo_results")
     fun observeCount(): Flow<Int>
 
