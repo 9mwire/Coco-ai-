@@ -17,7 +17,7 @@ data class LimboVerificationResult(
  * This verifies a past result; it cannot predict an unrevealed result.
  */
 object LimboProvablyFair {
-    private val MAX_52_BIT_VALUE = BigDecimal("4503599627370495")
+    private val TWO_TO_52 = BigDecimal("4503599627370496")
 
     fun calculate(serverSeed: String, clientSeed: String, nonce: Long): LimboVerificationResult {
         require(serverSeed.isNotBlank()) { "Server seed is required" }
@@ -32,7 +32,7 @@ object LimboProvablyFair {
 
         val first13 = hash.substring(0, 13)
         val randomInteger = BigInteger(first13, 16)
-        val x = BigDecimal(randomInteger).divide(MAX_52_BIT_VALUE, 20, RoundingMode.DOWN)
+        val x = BigDecimal(randomInteger).divide(TWO_TO_52, 20, RoundingMode.DOWN)
 
         val raw = BigDecimal("98").divide(
             BigDecimal.ONE.subtract(x), 20, RoundingMode.HALF_UP
