@@ -61,6 +61,7 @@ fun MainScreen(viewModel: com.example.ui.viewmodel.CocoViewModel, modifier: Modi
             when (currentScreen) {
                 "Dashboard" -> DashboardScreen(onNavigateToGame = { currentScreen = it })
                 "Crash" -> CrashScreen(viewModel = viewModel)
+                "Limbo" -> LimboScreen()
                 "Chat" -> ChatScreen(viewModel = viewModel)
                 "History" -> HistoryScreen(viewModel = viewModel)
             }
