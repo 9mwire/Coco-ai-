@@ -57,7 +57,7 @@ fun DashboardScreen(onNavigateToGame: (String) -> Unit, modifier: Modifier = Mod
             Column {
                 Text("COCO AI", style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold, color = CocoGreen, letterSpacing = 1.5.sp)
-                Text("BC.Game Crash analytics", style = MaterialTheme.typography.bodyMedium,
+                Text("BC.Game Crash and Limbo analytics", style = MaterialTheme.typography.bodyMedium,
                     color = TextMuted)
             }
             Icon(Icons.Default.Security, contentDescription = "Security",
@@ -75,7 +75,7 @@ fun DashboardScreen(onNavigateToGame: (String) -> Unit, modifier: Modifier = Mod
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
                     listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
                 Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-                    Text("COCO CRASH ANALYST", color = CocoGreen,
+                    Text("COCO AI ANALYST", color = CocoGreen,
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                     Text("Understand the history. Respect the uncertainty.",
                         color = TextLight, style = MaterialTheme.typography.titleMedium)
@@ -83,58 +83,39 @@ fun DashboardScreen(onNavigateToGame: (String) -> Unit, modifier: Modifier = Mod
             }
         }
 
-        Card(shape = RoundedCornerShape(14.dp),
-            colors = CardDefaults.cardColors(containerColor = SwampCard),
-            modifier = Modifier.fillMaxWidth().clickable { onNavigateToGame("Crash") }
-                .testTag("btn_navigate_crash")
-                .border(1.dp, CocoGreen.copy(alpha = 0.55f), RoundedCornerShape(14.dp))) {
-            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.TrendingUp, contentDescription = null, tint = CocoGreen,
-                    modifier = Modifier.size(38.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text("Crash Analytics", color = TextLight,
-                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text("Enter multipliers, inspect advanced statistics and save analysis history.",
-                        color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(Icons.Default.PlayArrow, contentDescription = "Open Crash", tint = CocoGreen)
-            }
-        }
-
-        Card(shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = SwampCard),
-            modifier = Modifier.fillMaxWidth().clickable { onNavigateToGame("History") }
-                .border(1.dp, Color(0xFF1E2D32), RoundedCornerShape(12.dp))) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Default.History, contentDescription = null, tint = GoldAccent,
-                    modifier = Modifier.size(30.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text("Crash History", color = TextLight, fontWeight = FontWeight.Bold)
-                    Text("Review saved entries and analysis reports.", color = TextMuted,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = TextMuted)
-            }
-        }
-
-        Card(shape = RoundedCornerShape(12.dp),
-            colors = CardDefaults.cardColors(containerColor = SwampCard),
-            modifier = Modifier.fillMaxWidth().clickable { onNavigateToGame("Chat") }
-                .border(1.dp, Color(0xFF1E2D32), RoundedCornerShape(12.dp))) {
-            Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null, tint = CocoGreen,
-                    modifier = Modifier.size(30.dp))
-                Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
-                    Text("Ask Coco", color = TextLight, fontWeight = FontWeight.Bold)
-                    Text("Ask about crash statistics and probability concepts.",
-                        color = TextMuted, style = MaterialTheme.typography.bodySmall)
-                }
-                Icon(Icons.Default.PlayArrow, contentDescription = null, tint = TextMuted)
-            }
-        }
+        GameCard("Crash Analytics", "Enter multipliers, inspect advanced statistics and save analysis history.",
+            Icons.Default.TrendingUp, CocoGreen, "Crash", onNavigateToGame, "btn_navigate_crash")
+        GameCard("Limbo Analytics", "Analyse Limbo multipliers, target probabilities and historical patterns.",
+            Icons.Default.TrendingUp, CocoGreen, "Limbo", onNavigateToGame, "btn_navigate_limbo")
+        GameCard("Crash History", "Review saved entries and analysis reports.",
+            Icons.Default.History, GoldAccent, "History", onNavigateToGame)
+        GameCard("Ask Coco", "Ask about statistics and probability concepts.",
+            Icons.AutoMirrored.Filled.Chat, CocoGreen, "Chat", onNavigateToGame)
 
         Spacer(Modifier.weight(1f))
-        Text("Historical analysis only. Independent crash rounds are not made predictable by past results.",
+        Text("Historical analysis only. Past independent results do not predict future outcomes.",
             color = TextMuted, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun GameCard(
+    title: String, description: String, icon: androidx.compose.ui.graphics.vector.ImageVector,
+    tint: Color, route: String, onNavigate: (String) -> Unit, tag: String? = null
+) {
+    Card(shape = RoundedCornerShape(14.dp),
+        colors = CardDefaults.cardColors(containerColor = SwampCard),
+        modifier = Modifier.fillMaxWidth().clickable { onNavigate(route) }
+            .then(if (tag != null) Modifier.testTag(tag) else Modifier)
+            .border(1.dp, tint.copy(alpha = 0.45f), RoundedCornerShape(14.dp))) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(34.dp))
+            Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+                Text(title, color = TextLight, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold)
+                Text(description, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
+            Icon(Icons.Default.PlayArrow, contentDescription = "Open $title", tint = tint)
+        }
     }
 }
