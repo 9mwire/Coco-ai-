@@ -19,12 +19,14 @@ Use BC.GAME's published Limbo documentation as the source of truth:
 https://bcgame.com/help/provably-fair/limbo
 
 Published calculation:
-1. `hash = HMAC_SHA256(clientSeed + ":" + nonce, serverSeed)`.
-2. Take the first 13 hexadecimal characters of the hash as an integer in the 52-bit range.
-3. Divide by `0xfffffffffffff` (2^52 - 1) to obtain X in [0,1].
+1. Calculate HMAC-SHA256 with message `clientSeed:nonce` and key `serverSeed` (the BC.GAME notation is HMAC_SHA256(clientSeed:nonce, serverSeed)).
+2. Take the first 13 hexadecimal characters as a 52-bit integer.
+3. Divide by `0x10000000000000` (2^52) to obtain X in [0,1).
 4. Calculate raw multiplier `98 / (1 - X)`.
 5. Clamp values below 100 to 100 (the published page expresses multiplier in hundredths).
-6. Round the value to an integer and divide by 100 for the displayed multiplier.
+6. Round to the nearest integer and divide by 100 for the displayed multiplier.
+
+For theoretical target probabilities, the 1.00x floor is guaranteed: P(result >= 1.00x) = 1. For target t > 1.00x, the continuous model is approximately 0.98/t; displayed two-decimal rounding can affect exact boundary cases.
 
 Implement with careful integer/decimal handling and tests copied from official published vectors. Never use this algorithm to claim future outcomes can be predicted. Verification requires the correct revealed server seed, client seed and nonce.
 
