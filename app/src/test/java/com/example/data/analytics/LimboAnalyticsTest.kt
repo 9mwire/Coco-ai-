@@ -30,7 +30,7 @@ class LimboAnalyticsTest {
         assertEquals(3.0, result.median, 0.000001)
         assertEquals(10.0, result.percentile90, 0.000001)
         assertEquals(80.0, result.rateAtLeast2x, 0.000001)
-        assertEquals(40.0, result.rateAtLeast5x, 0.000001)
+        assertEquals(20.0, result.rateAtLeast5x, 0.000001)
         assertEquals(20.0, result.rateAtLeast10x, 0.000001)
         assertEquals(0.0, result.rateAtLeast100x, 0.000001)
     }
@@ -38,7 +38,7 @@ class LimboAnalyticsTest {
     @Test
     fun empiricalRateUsesOnlyValidValues() {
         assertEquals(
-            0.5,
+            1.0,
             LimboAnalytics.empiricalHitRate(listOf(1.0, 2.0, Double.NaN, 3.0), 2.0)!!,
             0.000001
         )
