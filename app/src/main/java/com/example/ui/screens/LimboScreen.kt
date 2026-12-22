@@ -11,6 +11,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Button
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.platform.LocalContext
+import com.example.data.database.CocoDatabase
+import com.example.data.database.LimboRepository
+import kotlinx.coroutines.launch
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -28,6 +34,12 @@ import java.util.Locale
 
 @Composable
 fun LimboScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val repository = remember(context) { LimboRepository(CocoDatabase.getDatabase(context)) }
+    val savedResults by repository.observeResults().collectAsState(initial = emptyList())
+    val savedCount by repository.observeCount().collectAsState(initial = 0)
+    val scope = rememberCoroutineScope()
+    var importMessage by remember { mutableStateOf<String?>(null) }
     var input by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("2") }
     val values = remember(input) { LimboAnalytics.parseMultipliers(input) }
@@ -59,6 +71,25 @@ fun LimboScreen(modifier: Modifier = Modifier) {
                     singleLine = true
                 )
                 Text("Valid results: ${values.size}", color = TextMuted)
+                Button(onClick = {
+                    scope.launch {
+                        val imported = repository.importMultipliers(values)
+                        importMessage = "Saved $imported new results. Duplicates were skipped."
+                        input = ""
+                    }
+                }, enabled = values.isNotEmpty()) { Text("Save to Limbo history") }
+                importMessage?.let { Text(it, color = CocoGreen) }
+                Text("Saved Limbo results: $savedCount", color = TextMuted)
+            }
+        }
+        if (savedResults.isNotEmpty()) {
+            Card(colors = CardDefaults.cardColors(containerColor = SwampCard)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Saved history (latest 10)", color = CocoGreen, style = MaterialTheme.typography.titleMedium)
+                    savedResults.take(10).forEach { result ->
+                        Metric("Imported result", result.multiplier + "x")
+                    }
+                }
             }
         }
         if (summary != null) {
