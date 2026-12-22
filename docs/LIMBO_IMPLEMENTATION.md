@@ -21,7 +21,7 @@ https://bcgame.com/help/provably-fair/limbo
 Published calculation:
 1. Calculate HMAC-SHA256 with message `clientSeed:nonce` and key `serverSeed` (the BC.GAME notation is HMAC_SHA256(clientSeed:nonce, serverSeed)).
 2. Take the first 13 hexadecimal characters as a 52-bit integer.
-3. Divide by `0x10000000000000` (2^52) to obtain X in [0,1).
+3. Divide by `2^52` (4,503,599,627,370,496), matching the numeric denominator in BC.GAME's worked example, to obtain X in [0,1). The page's hexadecimal maximum notation is inconsistent with its decimal worked example, so retain a regression test against the published worked example.
 4. Calculate raw multiplier `98 / (1 - X)`.
 5. Clamp values below 100 to 100 (the published page expresses multiplier in hundredths).
 6. Round down to the integer hundredths value and divide by 100 for the displayed multiplier, as shown by BC.GAME's published example.
