@@ -42,7 +42,7 @@ fun LimboScreen(modifier: Modifier = Modifier) {
     var input by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("2") }
     val values = remember(input) { LimboAnalytics.parseMultipliers(input) }
-    val savedValues = remember(savedResults) { savedResults.mapNotNull { it.multiplier.toDoubleOrNull() } }
+    val savedValues = remember(savedResults) { savedResults.asReversed().mapNotNull { it.multiplier.toDoubleOrNull() } }
     val analysisValues = remember(savedValues, values) { savedValues + values }
     val summary = remember(analysisValues) { LimboAnalytics.analyze(analysisValues) }
     val targetValue = target.toDoubleOrNull()
@@ -114,7 +114,7 @@ fun LimboScreen(modifier: Modifier = Modifier) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Target probability", color = CocoGreen, style = MaterialTheme.typography.titleLarge)
                     Metric("Theoretical chance", format(theoretical * 100.0) + "%")
-                    if (empirical != null) Metric("Observed in entered sample", format(empirical * 100.0) + "%")
+                    if (empirical != null) Metric("Observed historical rate", format(empirical * 100.0) + "%")
                     Text("Theoretical estimate uses the published 98% RTP model. Historical frequency does not predict the next independent result.",
                         color = TextMuted, style = MaterialTheme.typography.bodySmall)
                 }
