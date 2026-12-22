@@ -38,7 +38,7 @@ object LimboProvablyFair {
             BigDecimal.ONE.subtract(x), 20, RoundingMode.HALF_UP
         )
         val floored = raw.max(BigDecimal("100"))
-        val hundredths = floored.setScale(0, RoundingMode.HALF_UP)
+        val hundredths = floored.setScale(0, RoundingMode.DOWN)
         val displayed = hundredths.divide(BigDecimal("100"), 2, RoundingMode.UNNECESSARY)
 
         return LimboVerificationResult(hash, x, displayed)
