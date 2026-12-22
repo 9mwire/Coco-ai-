@@ -20,7 +20,7 @@ data class LimboAnalyticsSummary(
 
 object LimboAnalytics {
     fun parseMultipliers(input: String): List<Double> =
-        input.split(",", "\\n", "\\r", "\\t", " ")
+        input.split(Regex("[,\\\\s]+"))
             .mapNotNull { it.trim().removeSuffix("x").removeSuffix("X").toDoubleOrNull() }
             .filter { it.isFinite() && it >= 1.0 }
 
