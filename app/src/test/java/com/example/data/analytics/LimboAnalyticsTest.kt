@@ -9,7 +9,7 @@ class LimboAnalyticsTest {
     fun parsesOnlyFiniteMultipliersAtLeastOne() {
         assertEquals(
             listOf(1.2, 2.5, 3.0),
-            LimboAnalytics.parseMultipliers("1.2x, NaN, 0.9\\n2.5X\\tInfinity 3.0")
+            LimboAnalytics.parseMultipliers("1.2x, NaN, 0.9\n2.5X\tInfinity 3.0")
         )
     }
 
