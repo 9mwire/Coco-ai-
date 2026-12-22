@@ -38,7 +38,7 @@ class LimboAnalyticsTest {
     @Test
     fun empiricalRateUsesOnlyValidValues() {
         assertEquals(
-            1.0,
+            2.0 / 3.0,
             LimboAnalytics.empiricalHitRate(listOf(1.0, 2.0, Double.NaN, 3.0), 2.0)!!,
             0.000001
         )
