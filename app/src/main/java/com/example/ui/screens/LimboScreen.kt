@@ -24,6 +24,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.data.analytics.LimboAnalytics
+import com.example.data.analytics.LimboProvablyFair
+import java.math.BigDecimal
 import com.example.ui.theme.CocoGreen
 import com.example.ui.theme.DeepSwampBg
 import com.example.ui.theme.SwampCard
@@ -41,6 +43,11 @@ fun LimboScreen(modifier: Modifier = Modifier) {
     var importMessage by remember { mutableStateOf<String?>(null) }
     var input by remember { mutableStateOf("") }
     var target by remember { mutableStateOf("2") }
+    var serverSeed by remember { mutableStateOf("") }
+    var clientSeed by remember { mutableStateOf("") }
+    var nonce by remember { mutableStateOf("0") }
+    var displayedMultiplier by remember { mutableStateOf("") }
+    var fairnessMessage by remember { mutableStateOf<String?>(null) }
     val values = remember(input) { LimboAnalytics.parseMultipliers(input) }
     val savedValues = remember(savedResults) { savedResults.asReversed().mapNotNull { it.multiplier.toDoubleOrNull() } }
     val analysisValues = remember(savedValues, values) { savedValues + values }
@@ -107,6 +114,26 @@ fun LimboScreen(modifier: Modifier = Modifier) {
                     Metric("Trailing average (10)", format(summary.trailingAverage10) + "x")
                     Metric("Current below-2x streak", summary.trailingBelow2xStreak.toString())
                 }
+            }
+        }
+        Card(colors = CardDefaults.cardColors(containerColor = SwampCard)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Provably Fair verification", color = CocoGreen, style = MaterialTheme.typography.titleLarge)
+                Text("Verify a completed Limbo result using its revealed seeds and nonce.", color = TextMuted, style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(serverSeed, { serverSeed = it }, Modifier.fillMaxWidth(), label = { Text("Revealed server seed") }, singleLine = true)
+                OutlinedTextField(clientSeed, { clientSeed = it }, Modifier.fillMaxWidth(), label = { Text("Client seed") }, singleLine = true)
+                OutlinedTextField(nonce, { nonce = it }, Modifier.fillMaxWidth(), label = { Text("Nonce") }, singleLine = true)
+                OutlinedTextField(displayedMultiplier, { displayedMultiplier = it }, Modifier.fillMaxWidth(), label = { Text("Displayed result (e.g. 2.35)") }, singleLine = true)
+                Button(onClick = {
+                    fairnessMessage = try {
+                        val n = nonce.toLongOrNull() ?: error("Nonce must be a whole number.")
+                        val shown = displayedMultiplier.toBigDecimalOrNull() ?: error("Enter the displayed multiplier.")
+                        val verified = LimboProvablyFair.matches(serverSeed, clientSeed, n, shown)
+                        if (verified) "Verified: calculated result matches the displayed multiplier."
+                        else "Not verified: calculated result does not match the displayed multiplier."
+                    } catch (e: Exception) { "Unable to verify: ${e.message ?: "check the supplied values"}" }
+                }, enabled = serverSeed.isNotBlank() && clientSeed.isNotBlank() && displayedMultiplier.isNotBlank()) { Text("Verify completed result") }
+                fairnessMessage?.let { Text(it, color = if (it.startsWith("Verified:")) CocoGreen else TextMuted) }
             }
         }
         if (theoretical != null) {
