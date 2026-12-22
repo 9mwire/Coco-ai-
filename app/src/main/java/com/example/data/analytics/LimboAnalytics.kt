@@ -27,7 +27,7 @@ object LimboAnalytics {
     /** BC.GAME's published 98% RTP model: P(result >= target) ≈ 0.98 / target. */
     fun theoreticalHitProbability(targetMultiplier: Double): Double? {
         if (!targetMultiplier.isFinite() || targetMultiplier < 1.0) return null
-        return (0.98 / targetMultiplier).coerceIn(0.0, 1.0)
+        return if (targetMultiplier <= 1.0) 1.0 else (0.98 / targetMultiplier).coerceIn(0.0, 1.0)
     }
 
     fun empiricalHitRate(values: List<Double>, targetMultiplier: Double): Double? {
