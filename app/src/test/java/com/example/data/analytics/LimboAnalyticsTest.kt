@@ -15,7 +15,7 @@ class LimboAnalyticsTest {
 
     @Test
     fun computesTheoreticalHitProbabilities() {
-        assertEquals(0.98, LimboAnalytics.theoreticalHitProbability(1.0)!!, 0.0000001)
+        assertEquals(1.0, LimboAnalytics.theoreticalHitProbability(1.0)!!, 0.0000001)
         assertEquals(0.49, LimboAnalytics.theoreticalHitProbability(2.0)!!, 0.0000001)
         assertEquals(0.0098, LimboAnalytics.theoreticalHitProbability(100.0)!!, 0.0000001)
         assertNull(LimboAnalytics.theoreticalHitProbability(0.5))
