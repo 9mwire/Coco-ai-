@@ -19,10 +19,13 @@ android {
     versionCode = 2
     versionName = "1.1"
 
-    // This is a public backend URL, not a secret. Gemini API keys stay server-side.
+    // Public Worker URL only. Keep GEMINI_API_KEY exclusively in Cloudflare secrets.
     val cocoApiUrl = providers.gradleProperty("COCO_API_BASE_URL")
       .orElse(providers.environmentVariable("COCO_API_BASE_URL"))
-      .getOrElse("https://YOUR-WORKER.workers.dev/")
+      .getOrElse("https://coco-ai.coco-ai-721.workers.dev/")
+    require(cocoApiUrl.startsWith("https://")) {
+      "COCO_API_BASE_URL must use HTTPS."
+    }
     buildConfigField("String", "COCO_API_BASE_URL", "\"$cocoApiUrl\"")
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
