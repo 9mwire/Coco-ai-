@@ -21,8 +21,9 @@ abstract class CocoDatabase : RoomDatabase() {
                     CocoDatabase::class.java,
                     "coco_database"
                 )
-                .fallbackToDestructiveMigration()
-                .build()
+                    // Never erase a user's saved Crash history automatically.
+                    // Add explicit Room migrations before increasing the DB version.
+                    .build()
                 INSTANCE = instance
                 instance
             }
