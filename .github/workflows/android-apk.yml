@@ -13,6 +13,7 @@ on:
   push:
     branches:
       - main
+      - coco-ai-foundation-repair
       - build/android-apk-ci
       - fix/ci-java21-sdk36
       - feature/coco-crash-only-secure-gemini
