@@ -1,6 +1,7 @@
 package com.example.ui.viewmodel
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.data.database.CocoDatabase
 import com.example.data.database.ChatEntity
 import com.example.data.database.PredictionEntity
+import com.example.data.database.VerifiedCrashRoundEntity
+import com.example.data.importer.CrashCsvImporter
 import com.example.data.repository.PredictionRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -20,12 +23,17 @@ import kotlin.math.pow
 
 class CocoViewModel(application: Application) : AndroidViewModel(application) {
     private val db = CocoDatabase.getDatabase(application)
-    private val repository = PredictionRepository(db.predictionDao(), db.chatDao())
+    private val repository = PredictionRepository(db.predictionDao(), db.chatDao(), db.verifiedCrashRoundDao())
 
     val savedPredictions: StateFlow<List<PredictionEntity>> = repository.allPredictions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
     val chatHistory: StateFlow<List<ChatEntity>> = repository.chatHistory
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    val verifiedRoundCount: StateFlow<Int> = repository.verifiedRoundCount
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    var importStatus by mutableStateOf("")
+    var isImporting by mutableStateOf(false)
 
     var crashInputText by mutableStateOf("1.25, 4.80, 1.05, 12.30, 2.10, 1.85, 3.20")
     var crashAiPrediction by mutableStateOf("")
@@ -49,6 +57,37 @@ class CocoViewModel(application: Application) : AndroidViewModel(application) {
     var isChatLoading by mutableStateOf(false)
 
     init { calculateCrashStats() }
+
+    fun importVerifiedCrashCsv(uri: Uri) {
+        if (isImporting) return
+        isImporting = true
+        importStatus = "Reading CSV file..."
+        viewModelScope.launch {
+            try {
+                val resolver = getApplication<Application>().contentResolver
+                val rows = CrashCsvImporter.read(resolver, uri)
+                var read = 0
+                var inserted = 0
+                val batch = ArrayList<VerifiedCrashRoundEntity>(500)
+                for (row in rows) {
+                    batch.add(row)
+                    read++
+                    if (batch.size == 500) {
+                        inserted += repository.insertVerifiedRounds(batch).count { it != -1L }
+                        batch.clear()
+                    }
+                }
+                if (batch.isNotEmpty()) inserted += repository.insertVerifiedRounds(batch).count { it != -1L }
+                importStatus = "CSV processed: " + read + " rows. Added " + inserted +
+                    " new records. Database total: " + repository.verifiedRoundCountNow() + "."
+            } catch (error: Exception) {
+                importStatus = "Import failed: " + (error.localizedMessage ?: "Check the CSV file and try again.")
+            } finally {
+                isImporting = false
+            }
+        }
+    }
+
 
     fun calculateCrashStats() {
         val parsed = parseCrashInput()
