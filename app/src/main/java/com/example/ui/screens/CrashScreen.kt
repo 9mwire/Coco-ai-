@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -60,6 +62,9 @@ fun CrashScreen(
 ) {
     val scrollState = rememberScrollState()
     val stats = viewModel.crashStats
+    val csvPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        uri?.let(viewModel::importVerifiedCrashCsv)
+    }
 
     Column(
         modifier = modifier
@@ -68,6 +73,25 @@ fun CrashScreen(
             .verticalScroll(scrollState)
             .padding(16.dp)
     ) {
+        Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SwampCard),
+            modifier = Modifier.fillMaxWidth().border(1.dp, CocoGreen.copy(alpha = 0.35f), RoundedCornerShape(12.dp))) {
+            Column(Modifier.padding(16.dp)) {
+                Text("VERIFIED HASH HISTORY", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = GoldAccent)
+                Spacer(Modifier.height(6.dp))
+                Text("Import the 100,000-round Coco CSV. These are calculated hash results, not independently confirmed live BC.Game rounds.",
+                    style = MaterialTheme.typography.bodySmall, color = TextMuted)
+                Spacer(Modifier.height(10.dp))
+                Button(onClick = { csvPicker.launch("text/*") }, enabled = !viewModel.isImporting,
+                    colors = ButtonDefaults.buttonColors(containerColor = CocoGreen), modifier = Modifier.fillMaxWidth()) {
+                    if (viewModel.isImporting) CircularProgressIndicator(modifier = Modifier.size(18.dp), color = DeepSwampBg, strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (viewModel.isImporting) "Importing..." else "Import 100,000-round CSV", color = DeepSwampBg, fontWeight = FontWeight.Bold)
+                }
+                Text("Saved calculated records: " + viewModel.verifiedRoundCount.value, color = TextLight, style = MaterialTheme.typography.bodySmall)
+                if (viewModel.importStatus.isNotBlank()) Text(viewModel.importStatus, color = TextMuted, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Spacer(Modifier.height(16.dp))
         // Title block
         Row(
             verticalAlignment = Alignment.CenterVertically,
