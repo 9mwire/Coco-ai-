@@ -6,6 +6,8 @@ import com.example.data.database.ChatDao
 import com.example.data.database.ChatEntity
 import com.example.data.database.PredictionDao
 import com.example.data.database.PredictionEntity
+import com.example.data.database.VerifiedCrashRoundDao
+import com.example.data.database.VerifiedCrashRoundEntity
 import com.example.data.model.Content
 import com.example.data.model.GenerateContentRequest
 import com.example.data.model.Part
@@ -14,7 +16,8 @@ import java.io.IOException
 
 class PredictionRepository(
     private val predictionDao: PredictionDao,
-    private val chatDao: ChatDao
+    private val chatDao: ChatDao,
+    private val verifiedCrashRoundDao: VerifiedCrashRoundDao
 ) {
     val allPredictions: Flow<List<PredictionEntity>> = predictionDao.getAllPredictionsFlow()
     suspend fun insertPrediction(prediction: PredictionEntity): Long = predictionDao.insertPrediction(prediction)
@@ -27,6 +30,13 @@ class PredictionRepository(
         chatDao.insertMessage(ChatEntity(timestamp = System.currentTimeMillis(), role = role, message = message))
     }
     suspend fun clearChatHistory() = chatDao.clearHistory()
+
+    val verifiedRoundCount: Flow<Int> = verifiedCrashRoundDao.observeCount()
+    suspend fun insertVerifiedRounds(rows: List<VerifiedCrashRoundEntity>) = verifiedCrashRoundDao.insertBatch(rows)
+    suspend fun verifiedRoundCountNow() = verifiedCrashRoundDao.count()
+    suspend fun verifiedBelow2x() = verifiedCrashRoundDao.countBelow2x()
+    suspend fun verifiedAtLeast10x() = verifiedCrashRoundDao.countAtLeast10x()
+    suspend fun verifiedAverage() = verifiedCrashRoundDao.averageMultiplier()
 
     suspend fun generatePrediction(
         gameType: String,
